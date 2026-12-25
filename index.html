@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#090a18">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Echo - Time Runner</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css?v=27">
+</head>
+<body>
+  <div id="app">
+    <div id="rotateOverlay" class="rotate-overlay" aria-hidden="true">
+      <div class="rotate-phone">
+        <span></span>
+      </div>
+      <h2>Rotate your phone</h2>
+      <p>Echo is designed for landscape mode</p>
+    </div>
+    <canvas id="game" aria-label="Echo game"></canvas>
+
+    <header class="hud">
+      <button id="settingsBtn" class="icon-btn" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.04 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.36 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 9.4 15a1.7 1.7 0 0 0-1.56-1.04H7.36v-2h.48A1.7 1.7 0 0 0 9.4 10.92a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.42.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 13.4 6.4v-.48h2v.48a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.04h.48v2H20.96A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+      </button>
+
+      <div class="attempt">
+        <span id="attemptLabel">Attempt 1</span>
+        <strong id="timer">30.0</strong>
+      </div>
+
+      <button id="shareBtn" class="icon-btn" aria-label="Share">
+        <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>
+      </button>
+    </header>
+
+    <button id="leaderboardBtn" class="leaderboard-btn" aria-label="Leaderboard">
+      <svg viewBox="0 0 24 24"><path d="M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z"/></svg>
+    </button>
+
+    <div id="accountCard" class="account-card">
+      <div id="accountAvatar" class="account-avatar">E</div>
+      <div>
+        <b id="accountName">Player</b>
+        <span id="accountLevel">Level 1 · 0 wins</span>
+      </div>
+    </div>
+
+    <div id="missionCard" class="mission-card" aria-live="polite">
+      <span class="mission-dot"></span>
+      <div>
+        <span>Current objective</span>
+        <strong id="missionText">Unlock the vault</strong>
+      </div>
+      <div class="mission-stats">
+        <b id="echoCount">0 echoes</b>
+        <span id="levelLabel">Level 1</span>
+      </div>
+    </div>
+
+    <aside id="guideCard" class="guide-card">
+      <span id="guideStep">1/3</span>
+      <div>
+        <b id="guideTitle">Find the blue control</b>
+        <p id="guideText">Reach it, then press E or tap Action.</p>
+      </div>
+      <button id="closeGuide" aria-label="Hide hint">×</button>
+    </aside>
+
+    <div class="desktop-controls">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+      <span><kbd>E</kbd> Action</span>
+      <button id="fullscreenBtn" aria-label="Fullscreen">⛶</button>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>    <div id="deathEffect" class="death-effect" aria-hidden="true"><div class="death-slice slice-a"></div><div class="death-slice slice-b"></div><div class="death-slice slice-c"></div><strong>ECHO LOST</strong></div>
+
+    <div id="winModal" class="win-modal" aria-hidden="true">
+      <div class="win-card">
+        <small>HEIST COMPLETE</small>
+        <h2>Treasure secured!</h2>
+        <div class="win-stats">
+          <span><b id="winEchoes">0</b><small>Echoes</small></span>
+          <span><b id="winAttempts">1</b><small>Attempt</small></span>
+          <span><b id="winTime">30.0</b><small>Remaining</small></span>
+        </div>
+        <div class="win-actions">
+          <button id="replayBtn">Play again</button>
+          <button id="nextLevelBtn">Next level</button>
+        </div>
+      </div>
+
+      <div id="leaderboardModal" class="leaderboard-modal" aria-hidden="true">
+        <div class="leaderboard-card">
+          <div class="leaderboard-head">
+            <div>
+              <small>GLOBAL HEIST BOARD</small>
+              <h2>Leaderboard</h2>
+            </div>
+            <button id="closeLeaderboard" class="close-btn" aria-label="Close">×</button>
+          </div>
+          <div id="leaderboardList" class="leaderboard-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="mobile-controls" aria-label="Controls">
+      <div class="dpad">
+        <button class="control up" data-key="ArrowUp" aria-label="Up">▲</button>
+        <button class="control left" data-key="ArrowLeft" aria-label="Left">◀</button>
+        <button class="control down" data-key="ArrowDown" aria-label="Down">▼</button>
+        <button class="control right" data-key="ArrowRight" aria-label="Right">▶</button>
+      </div>
+      <div id="joystick" class="joystick" aria-label="Virtual joystick">
+        <div id="joystickKnob" class="joystick-knob"></div>
+      </div>
+      <button id="actionBtn" class="action-btn" aria-label="Action">E</button>
+    </section>
+
+    <div id="shareModal" class="share-modal" aria-hidden="true">
+      <div class="share-backdrop"></div>
+      <div class="share-sheet">
+        <div class="share-head">
+          <div>
+            <small>INVITE FRIENDS</small>
+            <h2>Share Echo</h2>
+          </div>
+          <button id="closeShare" class="close-btn" aria-label="Close">×</button>
+        </div>
+        <div class="share-options">
+          <button type="button" id="nativeShare" class="share-option brand-more"><span aria-hidden="true">•••</span><b>More</b></button>
+          <a id="whatsappShare" class="share-option" href="#" target="_blank" rel="noopener">
+            <span class="brand-icon brand-whatsapp" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 3.5A11 11 0 0 0 3.2 16.7L2 22l5.4-1.2A11 11 0 0 0 20.5 3.5Zm-8.9 16a9 9 0 0 1-4.6-1.3l-.3-.2-3.2.7.7-3.1-.2-.3A9 9 0 1 1 11.6 19.5Zm5-6.7c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.2-.2.3-.8.9-1 1.1-.2.2-.4.2-.7.1-1.9-.9-3.1-1.7-4.3-3.8-.3-.5.3-.5.9-1.7.1-.2 0-.4 0-.6l-.9-2.1c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.1 2.2.9 3.1 1 4.2.8.7-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.1-1.4-.1-.2-.3-.3-.6-.4Z"/></svg>
+            </span>
+            <b>WhatsApp</b>
+          </a>
+          <a id="telegramShare" class="share-option" href="#" target="_blank" rel="noopener">
+            <span class="brand-icon brand-telegram" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M21.8 4.1 18.6 19c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1.1.5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L5.2 12.7.4 11.2c-1-.3-1-1 .2-1.5L20.3 2c.9-.3 1.7.2 1.5 2.1Z"/></svg>
+            </span>
+            <b>Telegram</b>
+          </a>
+          <a id="messengerShare" class="share-option" href="#" target="_blank" rel="noopener">
+            <span class="brand-icon brand-messenger" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2C6.2 2 2 5.9 2 10.9c0 2.8 1.3 5.3 3.4 6.9v3.2l3.1-1.7c1.1.3 2.3.5 3.5.5 5.8 0 10-3.9 10-8.9S17.8 2 12 2Zm1 12-2.6-2.7L5.7 14l4.8-5.1L13 11.5l4.6-2.6-4.7 5.1Z"/></svg>
+            </span>
+            <b>Messenger</b>
+          </a>
+          <a id="instagramShare" class="share-option" href="#" target="_blank" rel="noopener">
+            <span class="brand-icon brand-instagram" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg>
+            </span>
+            <b>Instagram</b>
+          </a>
+          <button type="button" id="copyShare" class="share-option brand-copy"><span aria-hidden="true">⧉</span><b>Copy link</b></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="settingsModal" class="modal" aria-hidden="true">
+      <div class="modal-backdrop"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <small>PLAY OPTIONS</small>
+            <h2>Settings</h2>
+          </div>
+          <button class="close-btn" id="closeSettings" aria-label="Close">×</button>
+        </div>
+        <label class="setting-row">
+          <span><b>Sound</b><small>Effects and music</small></span>
+          <input id="volume" type="range" min="0" max="100" value="70">
+          <output id="volumeOutput">70%</output>
+        </label>
+        <label class="setting-row">
+          <span><b>Graphics</b><small>Optimized for this device</small></span>
+          <select id="quality">
+            <option value="high">Ultra · 4K</option>
+            <option value="medium" selected>High · Retina</option>
+            <option value="low">Eco · Battery</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span><b>Visual style</b><small>Switch the whole game look</small></span>
+          <select id="visualStyle">
+            <option value="original">Original neon</option>
+            <option value="ps2">PS2 retro</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span><b>Mobile controls</b><small>Choose your touch style</small></span>
+          <select id="controlStyle">
+            <option value="arrows" selected>Arrow buttons</option>
+            <option value="joystick">Virtual joystick</option>
+          </select>
+        </label>
+        <label class="setting-row profile-row">
+          <span><b>Player name</b><small>Saved on this device</small></span>
+          <input id="playerName" type="text" maxlength="18" value="Player" autocomplete="nickname">
+        </label>
+        <div class="setting-row avatar-row">
+          <span><b>Profile photo</b><small>Choose an avatar or upload</small></span>
+          <div id="avatarChoices" class="avatar-choices" aria-label="Profile photo choices">
+            <button type="button" class="avatar-choice" data-avatar="initial">A</button>
+            <button type="button" class="avatar-choice" data-avatar="cyan">C</button>
+            <button type="button" class="avatar-choice" data-avatar="violet">V</button>
+            <button type="button" class="avatar-choice" data-avatar="gold">G</button>
+          </div>
+          <label class="avatar-upload" aria-label="Upload profile photo">
+            +
+            <input id="avatarUpload" type="file" accept="image/*">
+          </label>
+        </div>
+        <label class="setting-row toggle-row">
+          <span><b>Vibration</b><small>Feedback during movement</small></span>
+          <input id="vibration" type="checkbox" checked>
+          <i></i>
+        </label>
+        <div class="setting-row layout-row">
+          <span><b>Screen layout</b><small>Move interface panels</small></span>
+          <button id="openLayoutEditor" type="button" class="layout-editor-btn">Edit screen</button>
+        </div>
+        <div class="setting-row layout-row">
+          <span><b>Custom maps</b><small>Create and share your own</small></span>
+          <button id="openMapEditor" type="button" class="layout-editor-btn">Map editor</button>
+        </div>
+        <div class="setting-row layout-row">
+          <span><b>Terms of Use</b><small>Review the game terms</small></span>
+          <button id="openTermsFromSettings" type="button" class="layout-editor-btn">Open</button>
+        </div>
+        <button id="restartBtn" class="restart-btn">Restart attempt</button>
+      </div>
+    </div>
+
+    <div id="mapEditorModal" class="map-editor-modal" aria-hidden="true">
+      <div class="map-editor-card">
+        <div class="map-editor-head">
+          <div>
+            <small>MAP WORKSHOP</small>
+            <h2>Create a map</h2>
+          </div>
+          <button id="closeMapEditor" class="close-btn" aria-label="Close map editor">×</button>
+        </div>
+        <div class="map-editor-options">
+          <label>Map name<input id="mapName" type="text" maxlength="28" value="My map"></label>
+          <label>Place<select id="mapTool">
+            <option value="start">Player start</option>
+            <option value="button">Vault switch</option>
+            <option value="guard">Guard</option>
+            <option value="door">Vault door</option>
+            <option value="treasure">Treasure</option>
+            <option value="wall">Wall</option>
+            <option value="trap">Laser trap</option>
+          </select></label>
+          <label>Saved maps<select id="savedMaps"><option value="">Choose saved map</option></select></label>
+        </div>
+        <p class="map-editor-help">Choose an item, then tap/click the map to place it. Drag items to reposition them.</p>
+        <div class="map-canvas-wrap">
+          <canvas id="mapEditorCanvas" width="960" height="540" aria-label="Map editor canvas"></canvas>
+        </div>
+        <div class="map-editor-actions">
+          <button id="newMapBtn" type="button">New map</button>
+          <button id="saveMapBtn" type="button">Save here</button>
+          <button id="deleteMapItem" type="button">Delete item</button>
+          <button id="publishMapBtn" type="button">Copy share link</button>
+          <button id="playMapBtn" type="button">Play map</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="layoutToolbar" class="layout-toolbar" aria-hidden="true">
+      <div class="layout-toolbar-head">
+        <div>
+          <small>LAYOUT MODE</small>
+          <strong id="layoutElementName">Profile panel</strong>
+        </div>
+        <button id="reopenSettings" type="button" aria-label="Open settings">⚙</button>
+      </div>
+      <label>
+        <span>Element</span>
+        <select id="layoutElement">
+          <option value="accountCard">Profile panel</option>
+          <option value="missionCard">Objective panel</option>
+          <option value="guideCard">Instruction panel</option>
+          <option value="hud">Top HUD</option>
+          <option value="leaderboardBtn">Leaderboard button</option>
+          <option value="mobileControls">Touch controls</option>
+          <option value="desktopControls">Desktop controls</option>
+        </select>
+      </label>
+      <label>
+        <span>X <b id="layoutXValue">0</b></span>
+        <input id="layoutX" type="range" min="-300" max="300" value="0">
+      </label>
+      <label>
+        <span>Y <b id="layoutYValue">0</b></span>
+        <input id="layoutY" type="range" min="-300" max="300" value="0">
+      </label>
+      <label>
+        <span>Scale <b id="layoutScaleValue">100%</b></span>
+        <input id="layoutScale" type="range" min="70" max="150" value="100">
+      </label>
+      <div class="layout-toolbar-actions">
+        <button id="resetLayout" type="button">Reset</button>
+        <button id="finishLayout" type="button">Done</button>
+      </div>
+    </div>
+
+    <div id="tutorialModal" class="tutorial-modal open" aria-hidden="false">
+      <div class="tutorial-card">
+        <div class="tutorial-art">
+          <div class="tutorial-echo">E</div>
+          <span class="tutorial-ring ring-a"></span>
+          <span class="tutorial-ring ring-b"></span>
+        </div>
+        <div class="tutorial-copy">
+          <small>QUICK TRAINING</small>
+          <h2>How to play</h2>
+          <ol>
+            <li><b>1</b><span><strong>Run and replay</strong><small>Use WASD or the arrow keys. You have 30 seconds.</small></span></li>
+            <li><b>2</b><span><strong>Work with echoes</strong><small>Every attempt records your actions. Old echoes repeat automatically.</small></span></li>
+            <li><b>3</b><span><strong>Open the vault</strong><small>Press E near the blue button, avoid the guard, then reach the treasure.</small></span></li>
+          </ol>
+          <div class="tutorial-controls">
+            <span><kbd>WASD</kbd> Move</span>
+            <span><kbd>E</kbd> Action</span>
+            <span><kbd>MOUSE</kbd> Move</span>
+          </div>
+          <button id="tutorialStart">START HEIST</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="startOverlay" class="start-overlay">
+      <div class="brand-mark">
+        <div class="brand-rings"></div>
+        <span>E</span>
+      </div>
+      <h1>ECHO</h1>
+      <p>Your past becomes your team</p>
+      <button id="startBtn">JOIN THE MISSION</button>
+      <button id="openTermsFromStart" class="terms-link" type="button">Terms of Use</button>
+    </div>
+
+    <section id="termsModal" class="terms-modal open" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-hidden="false">
+      <div class="terms-backdrop"></div>
+      <div class="terms-card">
+        <header class="terms-head">
+          <div>
+            <small id="termsSubtitle">თამაშამდე</small>
+            <h2 id="termsTitle">გამოყენების პირობები</h2>
+          </div>
+          <div class="terms-languages" role="group" aria-label="Terms language">
+            <button id="termsLanguageKa" type="button" aria-pressed="true">ქართული</button>
+            <button id="termsLanguageEn" type="button" aria-pressed="false">English</button>
+          </div>
+        </header>
+        <div class="terms-copy">
+          <section lang="ka" data-terms-copy="ka">
+            <h3>Echo: Time Runner — გამოყენების პირობები</h3>
+            <p>თამაშის დაწყებით ადასტურებ, რომ გაეცანი და ეთანხმები ამ პირობებს. თუ არ ეთანხმები, არ გამოიყენო თამაში.</p>
+            <p>თამაში განკუთვნილია გასართობად. არ გამოიყენო მოტყუებისთვის, შეცდომების ბოროტად გამოყენებისთვის ან სხვა მოთამაშეებისთვის თამაშის შეფერხებისთვის. არ შექმნა ან გააზიარო უკანონო, მუქარის შემცველი, შეურაცხმყოფელი ან სხვის უფლებებსა თუ პირადულობას დამრღვევი რუკები.</p>
+            <p>შენ მიერ შექმნილი რუკების გაზიარება შესაძლებელია ბმულით. ბმულის მქონე პირს შეუძლია მასში ჩაშენებული რუკის ნახვა და თამაში. გააზიარე მხოლოდ ისეთი მასალა, რომლის გამოყენებისა და გაზიარების უფლებაც გაქვს.</p>
+            <p>პროგრესი, პარამეტრები, პროფილის არჩევანი და შენახული რუკები ინახება ამ მოწყობილობის ბრაუზერში და შეიძლება წაიშალოს საიტის მონაცემების გასუფთავებისას. ანგარიშის შექმნა ან email-ის მითითება საჭირო არ არის.</p>
+            <p>თამაში მოწოდებულია გასართობად, „როგორც არის“. მისი ფუნქციები შეიძლება შეიცვალოს ან დროებით მიუწვდომელი გახდეს. გამოიყენე თამაში მოქმედი კანონების დაცვით.</p>
+          </section>
+          <section lang="en" data-terms-copy="en" hidden>
+            <h3>Echo: Time Runner — Terms of Use</h3>
+            <p>By starting the game, you confirm that you have read and agree to these terms. Do not use the game if you do not agree.</p>
+            <p>The game is for entertainment. Do not cheat, abuse bugs, or disrupt other players' experience. Do not create or share maps that are unlawful, threatening, harassing, or violate another person's rights or privacy.</p>
+            <p>Maps you create can be shared by link. Anyone with the link may view and play the map data included in it. Share only material you have the right to use and share.</p>
+            <p>Progress, settings, profile choices, and saved maps are stored in this device's browser and may be erased when site data is cleared. No account or email is required.</p>
+            <p>The game is provided for entertainment on an “as is” basis. Features may change or become temporarily unavailable. Use the game in accordance with applicable laws.</p>
+          </section>
+        </div>
+        <label class="terms-accept">
+          <input id="termsAcceptedCheckbox" type="checkbox">
+          <span id="termsConsentKa">წავიკითხე და ვეთანხმები გამოყენების პირობებს</span>
+          <span id="termsConsentEn" hidden>I have read and agree to the Terms of Use</span>
+        </label>
+        <button id="acceptTermsBtn" class="terms-continue" type="button" disabled>ვეთანხმები და გაგრძელება</button>
+      </div>
+    </section>
+  </div>
+  <script src="game.js?v=28"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
